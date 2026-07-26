@@ -285,6 +285,7 @@ func (gfb *GroupFilterBuilder) addCond(operator string, value any) *FilterGroup 
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -307,6 +308,7 @@ func (gfb *GroupFilterBuilder) Contains(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -322,6 +324,7 @@ func (gfb *GroupFilterBuilder) StartsWith(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -337,6 +340,7 @@ func (gfb *GroupFilterBuilder) EndsWith(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -356,6 +360,7 @@ func (gfb *GroupFilterBuilder) In(values ...any) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -370,6 +375,7 @@ func (gfb *GroupFilterBuilder) Has(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
+		logic:   gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
