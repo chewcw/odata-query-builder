@@ -15,11 +15,11 @@ package main
 
 import (
 	"fmt"
-	"github.com/chewcw/odata-query-builder"
+	odataqb "github.com/chewcw/odata-query-builder"
 )
 
 func main() {
-	query := odata.New().
+	query := odataqb.New().
 		Select("name", "email").
 		Filter("status").Eq("active").
 		Top(10).
@@ -59,7 +59,7 @@ func (qb *QueryBuilder) And(fields ...string) *QueryBuilder
 Add fields to `$select`. `And` is an alias for `Select`.
 
 ```go
-odata.New().Select("name", "email").Build()
+odataqb.New().Select("name", "email").Build()
 // $select=name,email
 ```
 
@@ -73,13 +73,13 @@ func (qb *QueryBuilder) OrFilter(field string) *FilterBuilder
 Start a filter condition. Subsequent calls to `Filter` are implicitly ANDed; use `OrFilter` for OR logic.
 
 ```go
-odata.New().
+odataqb.New().
     Filter("status").Eq("active").
     Filter("age").Gt(18).
     Build()
 // $filter=status eq 'active' and age gt 18
 
-odata.New().
+odataqb.New().
     Filter("status").Eq("active").
     OrFilter("role").Eq("admin").
     Build()
@@ -122,19 +122,19 @@ Add `$expand` with optional nested query builder.
 
 ```go
 // Simple expand
-odata.New().Expand("Orders", nil).Build()
+odataqb.New().Expand("Orders", nil).Build()
 // $expand=Orders
 
 // Nested expand with sub-query
-odata.New().Expand("Orders", func(sq *odata.QueryBuilder) {
+odataqb.New().Expand("Orders", func(sq *odataqb.QueryBuilder) {
     sq.Select("id", "price").Top(5)
 }).Build()
 // $expand=Orders($select=id,price;$top=5)
 
 // Multiple expands
-odata.New().
+odataqb.New().
     Expand("Orders", nil).
-    Expand("Profile", func(sq *odata.QueryBuilder) {
+    Expand("Profile", func(sq *odataqb.QueryBuilder) {
         sq.Select("name", "avatar")
     }).Build()
 // $expand=Orders,Profile($select=name,avatar)
@@ -148,13 +148,13 @@ func (qb *QueryBuilder) OrderByDesc(fields ...string) *QueryBuilder
 ```
 
 ```go
-odata.New().OrderBy("name", "age").Build()
+odataqb.New().OrderBy("name", "age").Build()
 // $orderby=name,age
 
-odata.New().OrderByDesc("created").Build()
+odataqb.New().OrderByDesc("created").Build()
 // $orderby=created desc
 
-odata.New().OrderBy("name").OrderByDesc("age").Build()
+odataqb.New().OrderBy("name").OrderByDesc("age").Build()
 // $orderby=name,age desc
 ```
 
@@ -166,7 +166,7 @@ func (qb *QueryBuilder) Skip(n int) *QueryBuilder
 ```
 
 ```go
-odata.New().Top(10).Skip(20).Build()
+odataqb.New().Top(10).Skip(20).Build()
 // $top=10&$skip=20
 ```
 
@@ -180,10 +180,10 @@ func (qb *QueryBuilder) Search(term string) *QueryBuilder
 ```
 
 ```go
-odata.New().Count().Build()
+odataqb.New().Count().Build()
 // $count=true
 
-odata.New().Search("john").Build()
+odataqb.New().Search("john").Build()
 // $search=john
 ```
 
@@ -196,7 +196,7 @@ func (qb *QueryBuilder) Build() string
 Serializes all clauses into a URL query fragment (no leading `?`, no URL encoding — caller handles that).
 
 ```go
-query := odata.New().Select("name").Filter("status").Eq("active").Build()
+query := odataqb.New().Select("name").Filter("status").Eq("active").Build()
 // $select=name&$filter=status eq 'active'
 
 // Use with net/url
@@ -207,7 +207,7 @@ u := url.URL{Path: "/api/users", RawQuery: query}
 ## Full Example
 
 ```go
-query := odata.New().
+query := odataqb.New().
     Select("name", "email", "age").
     Filter("status").Eq("active").
     Filter("age").Gt(18).
