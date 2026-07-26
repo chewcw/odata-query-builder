@@ -112,6 +112,45 @@ Filter("age").Eq(42)          // age eq 42
 Filter("enabled").Eq(true)    // enabled eq true
 ```
 
+
+#### Grouping
+
+```go
+func (qb *QueryBuilder) FilterGroup(fn func(*FilterGroup)) *QueryBuilder
+func (qb *QueryBuilder) OrFilterGroup(fn func(*FilterGroup)) *QueryBuilder
+```
+
+Create parenthesized filter groups for complex boolean logic. Follows the same callback pattern as `Expand`.
+
+```go
+odataqb.New().
+    FilterGroup(func(g *odataqb.FilterGroup) {
+        g.Filter("Category").Eq("Electronics")
+        g.OrFilter("Category").Eq("Appliances")
+    }).
+    Filter("Price").Lt(500).
+    Build()
+// $filter=(Category eq 'Electronics' or Category eq 'Appliances') and Price lt 500
+```
+
+Groups can be nested:
+
+```go
+odataqb.New().
+    FilterGroup(func(g *odataqb.FilterGroup) {
+        g.Filter("Region").Eq("West")
+        g.FilterGroup(func(g2 *odataqb.FilterGroup) {
+            g2.Filter("Status").Eq("Active")
+            g2.OrFilter("Priority").Eq("High")
+        })
+    }).
+    OrFilter("IsGlobal").Eq(true).
+    Build()
+// $filter=(Region eq 'West' and (Status eq 'Active' or Priority eq 'High')) or IsGlobal eq true
+```
+
+Inside a `FilterGroup` callback, all filter operators are available: `Eq`, `Ne`, `Gt`, `Ge`, `Lt`, `Le`, `Contains`, `StartsWith`, `EndsWith`, `In`, `Has`, and `Not` (applies to the next condition or subgroup).
+
 #### Expand
 
 ```go
