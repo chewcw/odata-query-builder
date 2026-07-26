@@ -18,7 +18,7 @@ type expandClause struct {
 }
 type QueryBuilder struct {
 	selects  []string
-	filters  []filterCond
+	filters  []filterNode
 	expands  []expandClause
 	orderBys []orderByClause
 	search   string
@@ -128,10 +128,10 @@ func (qb *QueryBuilder) build(sep string) string {
 	}
 	if len(qb.filters) > 0 {
 		var exprs []string
-		for i, c := range qb.filters {
-			expr := formatFilterCond(c)
+		for i, n := range qb.filters {
+			expr := serializeNode(n)
 			if i > 0 {
-				expr = c.logic + " " + expr
+				expr = n.logic + " " + expr
 			}
 			exprs = append(exprs, expr)
 		}
