@@ -101,6 +101,30 @@ func (qb *QueryBuilder) Expand(prop string, nested func(*QueryBuilder)) *QueryBu
 	return qb
 }
 
+func (qb *QueryBuilder) FilterGroup(fn func(*FilterGroup)) *QueryBuilder {
+	g := &FilterGroup{}
+	fn(g)
+	if len(g.nodes) > 0 {
+		qb.filters = append(qb.filters, filterNode{
+			children: g.nodes,
+			logic:    "and",
+		})
+	}
+	return qb
+}
+
+func (qb *QueryBuilder) OrFilterGroup(fn func(*FilterGroup)) *QueryBuilder {
+	g := &FilterGroup{}
+	fn(g)
+	if len(g.nodes) > 0 {
+		qb.filters = append(qb.filters, filterNode{
+			children: g.nodes,
+			logic:    "or",
+		})
+	}
+	return qb
+}
+
 func (qb *QueryBuilder) Build() string {
 	return qb.build("&")
 }
