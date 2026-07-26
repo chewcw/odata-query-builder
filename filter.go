@@ -95,11 +95,7 @@ func formatFilterCond(c filterCond) string {
 
 func serializeNode(n filterNode) string {
 	if n.cond != nil {
-		s := formatFilterCond(*n.cond)
-		if n.negated {
-			s = "not (" + s + ")"
-		}
-		return s
+		return formatFilterCond(*n.cond)
 	}
 	var exprs []string
 	for i, child := range n.children {
@@ -349,9 +345,15 @@ func (gfb *GroupFilterBuilder) EndsWith(value string) *FilterGroup {
 func (gfb *GroupFilterBuilder) In(values ...any) *FilterGroup {
 	var parts []string
 	for _, v := range values {
-		parts = append(parts, formatValue(v))
+		f := formatValue(v)
+		if f != "" {
+			parts = append(parts, f)
+		}
 	}
-	formatted := "(" + strings.Join(parts, ",") + ")"
+	if len(parts) == 0 {
+		return gfb.group
+	}
+	formatted := "(" + strings.Join(parts, ", ") + ")"
 	gfb.group.nodes = append(gfb.group.nodes, filterNode{
 		cond: &filterCond{
 			field:    gfb.field,
@@ -367,11 +369,14 @@ func (gfb *GroupFilterBuilder) In(values ...any) *FilterGroup {
 }
 
 func (gfb *GroupFilterBuilder) Has(value string) *FilterGroup {
+	if value == "" {
+		return gfb.group
+	}
 	gfb.group.nodes = append(gfb.group.nodes, filterNode{
 		cond: &filterCond{
 			field:    gfb.field,
 			operator: "has",
-			value:    formatValue(value),
+			value:    value,
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},

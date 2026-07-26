@@ -497,7 +497,7 @@ func TestFilterGroupIn(t *testing.T) {
 		sub.Filter("b").In(3, 4)
 	})
 	got := serializeNode(g.nodes[0])
-	want := "(a in (1,2) and b in (3,4))"
+	want := "(a in (1, 2) and b in (3, 4))"
 	if got != want {
 		t.Errorf("FilterGroup in: got %q, want %q", got, want)
 	}
@@ -510,7 +510,7 @@ func TestFilterGroupHas(t *testing.T) {
 		sub.Filter("b").Has("bar")
 	})
 	got := serializeNode(g.nodes[0])
-	want := "(a has 'foo' and b has 'bar')"
+	want := "(a has foo and b has bar)"
 	if got != want {
 		t.Errorf("FilterGroup has: got %q, want %q", got, want)
 	}
@@ -618,8 +618,24 @@ func TestFilterGroupInOp(t *testing.T) {
 			g.Filter("id").In(1, 2, 3)
 		}).
 		Build()
-	want := "$filter=(id in (1,2,3))"
+	want := "$filter=(id in (1, 2, 3))"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupNestedOr(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("a").Eq(1)
+			g.OrFilterGroup(func(g2 *FilterGroup) {
+				g2.Filter("b").Eq(2)
+				g2.Filter("c").Eq(3)
+			})
+		}).
+		Build()
+	want := "$filter=(a eq 1 or (b eq 2 and c eq 3))"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
