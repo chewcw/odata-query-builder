@@ -424,3 +424,218 @@ func TestNegativeOnePanics(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestFilterGroupAnd(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Eq(1)
+		sub.Filter("b").Eq(2)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a eq 1 and b eq 2)"
+	if got != want {
+		t.Errorf("FilterGroup and: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupOr(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Eq(1)
+		sub.OrFilter("b").Eq(2)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a eq 1 or b eq 2)"
+	if got != want {
+		t.Errorf("FilterGroup or: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupContains(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Contains("hello")
+		sub.Filter("b").Contains("world")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(contains(a, 'hello') and contains(b, 'world'))"
+	if got != want {
+		t.Errorf("FilterGroup contains: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupStartsWith(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").StartsWith("foo")
+		sub.OrFilter("b").StartsWith("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(startswith(a, 'foo') or startswith(b, 'bar'))"
+	if got != want {
+		t.Errorf("FilterGroup startswith: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupEndsWith(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").EndsWith("foo")
+		sub.Filter("b").EndsWith("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(endswith(a, 'foo') and endswith(b, 'bar'))"
+	if got != want {
+		t.Errorf("FilterGroup endswith: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupIn(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").In(1, 2)
+		sub.Filter("b").In(3, 4)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a in (1, 2) and b in (3, 4))"
+	if got != want {
+		t.Errorf("FilterGroup in: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupHas(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Has("foo")
+		sub.Filter("b").Has("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a has foo and b has bar)"
+	if got != want {
+		t.Errorf("FilterGroup has: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroup(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("Category").Eq("Electronics")
+			g.OrFilter("Category").Eq("Appliances")
+		}).
+		Filter("Price").Lt(500).
+		Build()
+	want := "$filter=(Category eq 'Electronics' or Category eq 'Appliances') and Price lt 500"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterNestedGroup(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("Region").Eq("West")
+			g.FilterGroup(func(g2 *FilterGroup) {
+				g2.Filter("Status").Eq("Active")
+				g2.OrFilter("Priority").Eq("High")
+			})
+		}).
+		OrFilter("IsGlobal").Eq(true).
+		Build()
+	want := "$filter=(Region eq 'West' and (Status eq 'Active' or Priority eq 'High')) or IsGlobal eq true"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestOrFilterGroup(t *testing.T) {
+	got := New().
+		Filter("status").Eq("deleted").
+		OrFilterGroup(func(g *FilterGroup) {
+			g.Filter("age").Gt(100)
+			g.Filter("age").Lt(200)
+		}).
+		Build()
+	want := "$filter=status eq 'deleted' or (age gt 100 and age lt 200)"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupEmpty(t *testing.T) {
+	got := New().
+		Filter("id").Eq(1).
+		FilterGroup(func(g *FilterGroup) {}).
+		Build()
+	want := "$filter=id eq 1"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupNot(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Not().FilterGroup(func(g2 *FilterGroup) {
+				g2.Filter("status").Eq("deleted")
+				g2.OrFilter("status").Eq("archived")
+			})
+		}).
+		Build()
+	want := "$filter=(not (status eq 'deleted' or status eq 'archived'))"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupSingleCond(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("x").Eq(1)
+		}).
+		Build()
+	want := "$filter=(x eq 1)"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupFuncOp(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("name").Contains("john")
+			g.OrFilter("email").EndsWith(".com")
+		}).
+		Build()
+	want := "$filter=(contains(name, 'john') or endswith(email, '.com'))"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupInOp(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("id").In(1, 2, 3)
+		}).
+		Build()
+	want := "$filter=(id in (1, 2, 3))"
+	if got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}
+
+func TestFilterGroupNestedOr(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Filter("a").Eq(1)
+			g.OrFilterGroup(func(g2 *FilterGroup) {
+				g2.Filter("b").Eq(2)
+				g2.Filter("c").Eq(3)
+			})
+		}).
+		Build()
+	want := "$filter=(a eq 1 or (b eq 2 and c eq 3))"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

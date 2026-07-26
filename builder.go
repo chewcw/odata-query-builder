@@ -18,7 +18,7 @@ type expandClause struct {
 }
 type QueryBuilder struct {
 	selects  []string
-	filters  []filterCond
+	filters  []filterNode
 	expands  []expandClause
 	orderBys []orderByClause
 	search   string
@@ -101,6 +101,30 @@ func (qb *QueryBuilder) Expand(prop string, nested func(*QueryBuilder)) *QueryBu
 	return qb
 }
 
+func (qb *QueryBuilder) FilterGroup(fn func(*FilterGroup)) *QueryBuilder {
+	g := &FilterGroup{}
+	fn(g)
+	if len(g.nodes) > 0 {
+		qb.filters = append(qb.filters, filterNode{
+			children: g.nodes,
+			logic:    "and",
+		})
+	}
+	return qb
+}
+
+func (qb *QueryBuilder) OrFilterGroup(fn func(*FilterGroup)) *QueryBuilder {
+	g := &FilterGroup{}
+	fn(g)
+	if len(g.nodes) > 0 {
+		qb.filters = append(qb.filters, filterNode{
+			children: g.nodes,
+			logic:    "or",
+		})
+	}
+	return qb
+}
+
 func (qb *QueryBuilder) Build() string {
 	return qb.build("&")
 }
@@ -128,10 +152,10 @@ func (qb *QueryBuilder) build(sep string) string {
 	}
 	if len(qb.filters) > 0 {
 		var exprs []string
-		for i, c := range qb.filters {
-			expr := formatFilterCond(c)
+		for i, n := range qb.filters {
+			expr := serializeNode(n)
 			if i > 0 {
-				expr = c.logic + " " + expr
+				expr = n.logic + " " + expr
 			}
 			exprs = append(exprs, expr)
 		}
