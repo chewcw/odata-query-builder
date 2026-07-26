@@ -424,3 +424,94 @@ func TestNegativeOnePanics(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestFilterGroupAnd(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Eq(1)
+		sub.Filter("b").Eq(2)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a eq 1 and b eq 2)"
+	if got != want {
+		t.Errorf("FilterGroup and: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupOr(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Eq(1)
+		sub.OrFilter("b").Eq(2)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a eq 1 or b eq 2)"
+	if got != want {
+		t.Errorf("FilterGroup or: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupContains(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Contains("hello")
+		sub.Filter("b").Contains("world")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(contains(a, 'hello') and contains(b, 'world'))"
+	if got != want {
+		t.Errorf("FilterGroup contains: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupStartsWith(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").StartsWith("foo")
+		sub.OrFilter("b").StartsWith("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(startswith(a, 'foo') or startswith(b, 'bar'))"
+	if got != want {
+		t.Errorf("FilterGroup startswith: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupEndsWith(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").EndsWith("foo")
+		sub.Filter("b").EndsWith("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(endswith(a, 'foo') and endswith(b, 'bar'))"
+	if got != want {
+		t.Errorf("FilterGroup endswith: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupIn(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").In(1, 2)
+		sub.Filter("b").In(3, 4)
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a in (1,2) and b in (3,4))"
+	if got != want {
+		t.Errorf("FilterGroup in: got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupHas(t *testing.T) {
+	g := &FilterGroup{}
+	g.FilterGroup(func(sub *FilterGroup) {
+		sub.Filter("a").Has("foo")
+		sub.Filter("b").Has("bar")
+	})
+	got := serializeNode(g.nodes[0])
+	want := "(a has 'foo' and b has 'bar')"
+	if got != want {
+		t.Errorf("FilterGroup has: got %q, want %q", got, want)
+	}
+}
