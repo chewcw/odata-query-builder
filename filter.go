@@ -206,3 +206,171 @@ func (fb *FilterBuilder) Has(value string) *QueryBuilder {
 	fb.negated = false
 	return fb.qb
 }
+
+// FilterGroup builds filter expressions within a group context.
+type FilterGroup struct {
+	nodes   []filterNode
+	negated bool
+}
+
+func (g *FilterGroup) Filter(field string) *GroupFilterBuilder {
+	return &GroupFilterBuilder{
+		group:   g,
+		field:   field,
+		logic:   "and",
+		negated: g.negated,
+	}
+}
+
+func (g *FilterGroup) OrFilter(field string) *GroupFilterBuilder {
+	return &GroupFilterBuilder{
+		group:   g,
+		field:   field,
+		logic:   "or",
+		negated: g.negated,
+	}
+}
+
+func (g *FilterGroup) FilterGroup(fn func(*FilterGroup)) *FilterGroup {
+	sub := &FilterGroup{}
+	fn(sub)
+	if len(sub.nodes) > 0 {
+		g.nodes = append(g.nodes, filterNode{
+			children: sub.nodes,
+			logic:    "and",
+			negated:  g.negated,
+		})
+	}
+	g.negated = false
+	return g
+}
+
+func (g *FilterGroup) OrFilterGroup(fn func(*FilterGroup)) *FilterGroup {
+	sub := &FilterGroup{}
+	fn(sub)
+	if len(sub.nodes) > 0 {
+		g.nodes = append(g.nodes, filterNode{
+			children: sub.nodes,
+			logic:    "or",
+			negated:  g.negated,
+		})
+	}
+	g.negated = false
+	return g
+}
+
+func (g *FilterGroup) Not() *FilterGroup {
+	g.negated = !g.negated
+	return g
+}
+
+// GroupFilterBuilder builds a single filter condition within a FilterGroup.
+type GroupFilterBuilder struct {
+	group   *FilterGroup
+	field   string
+	logic   string
+	negated bool
+}
+
+func (gfb *GroupFilterBuilder) addCond(operator string, value any) *FilterGroup {
+	formatted := formatValue(value)
+	if formatted == "" {
+		return gfb.group
+	}
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: operator,
+			value:    formatted,
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
+
+func (gfb *GroupFilterBuilder) Eq(value any) *FilterGroup { return gfb.addCond("eq", value) }
+func (gfb *GroupFilterBuilder) Ne(value any) *FilterGroup { return gfb.addCond("ne", value) }
+func (gfb *GroupFilterBuilder) Gt(value any) *FilterGroup { return gfb.addCond("gt", value) }
+func (gfb *GroupFilterBuilder) Ge(value any) *FilterGroup { return gfb.addCond("ge", value) }
+func (gfb *GroupFilterBuilder) Lt(value any) *FilterGroup { return gfb.addCond("lt", value) }
+func (gfb *GroupFilterBuilder) Le(value any) *FilterGroup { return gfb.addCond("le", value) }
+
+func (gfb *GroupFilterBuilder) Contains(value string) *FilterGroup {
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: "contains",
+			value:    formatValue(value),
+			funcOp:   true,
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
+
+func (gfb *GroupFilterBuilder) StartsWith(value string) *FilterGroup {
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: "startswith",
+			value:    formatValue(value),
+			funcOp:   true,
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
+
+func (gfb *GroupFilterBuilder) EndsWith(value string) *FilterGroup {
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: "endswith",
+			value:    formatValue(value),
+			funcOp:   true,
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
+
+func (gfb *GroupFilterBuilder) In(values ...any) *FilterGroup {
+	var parts []string
+	for _, v := range values {
+		parts = append(parts, formatValue(v))
+	}
+	formatted := "(" + strings.Join(parts, ",") + ")"
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: "in",
+			value:    formatted,
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
+
+func (gfb *GroupFilterBuilder) Has(value string) *FilterGroup {
+	gfb.group.nodes = append(gfb.group.nodes, filterNode{
+		cond: &filterCond{
+			field:    gfb.field,
+			operator: "has",
+			value:    formatValue(value),
+			logic:    gfb.logic,
+			negated:  gfb.negated,
+		},
+	})
+	gfb.group.negated = false
+	return gfb.group
+}
