@@ -16,6 +16,11 @@ type expandClause struct {
 	property string
 	query    *QueryBuilder
 }
+
+type paramClause struct {
+	key   string
+	value string
+}
 type QueryBuilder struct {
 	selects  []string
 	filters  []filterNode
@@ -25,6 +30,7 @@ type QueryBuilder struct {
 	top      *int
 	skip     *int
 	count    *bool
+	params   []paramClause
 }
 func New() *QueryBuilder {
 	return &QueryBuilder{}
@@ -98,6 +104,11 @@ func (qb *QueryBuilder) Expand(prop string, nested func(*QueryBuilder)) *QueryBu
 		ec.query = sq
 	}
 	qb.expands = append(qb.expands, ec)
+	return qb
+}
+
+func (qb *QueryBuilder) Param(key, value string) *QueryBuilder {
+	qb.params = append(qb.params, paramClause{key: key, value: value})
 	return qb
 }
 
@@ -183,6 +194,9 @@ func (qb *QueryBuilder) build(sep string) string {
 	}
 	if qb.count != nil && *qb.count {
 		parts = append(parts, "$count=true")
+	}
+	for _, p := range qb.params {
+		parts = append(parts, p.key+"="+p.value)
 	}
 	return strings.Join(parts, sep)
 }
