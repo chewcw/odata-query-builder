@@ -168,41 +168,41 @@ func TestFilterHas(t *testing.T) {
 }
 
 func TestFilterWithNilOps(t *testing.T) {
-  got := New().Filter("style").Eq(nil).Build()
-  want := ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got := New().Filter("style").Eq(nil).Build()
+	want := ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 
-  got = New().Filter("style").Ne(nil).Build()
-  want = ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got = New().Filter("style").Ne(nil).Build()
+	want = ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 
-  got = New().Filter("style").Ge(nil).Build()
-  want = ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got = New().Filter("style").Ge(nil).Build()
+	want = ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 
-  got = New().Filter("style").Gt(nil).Build()
-  want = ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got = New().Filter("style").Gt(nil).Build()
+	want = ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 
-  got = New().Filter("style").Le(nil).Build()
-  want = ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got = New().Filter("style").Le(nil).Build()
+	want = ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 
-  got = New().Filter("style").Lt(nil).Build()
-  want = ""
-  if got != want {
-    t.Errorf("got %q, want %q", got, want)
-  }
+	got = New().Filter("style").Lt(nil).Build()
+	want = ""
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
 }
 
 func TestTop(t *testing.T) {
@@ -637,5 +637,45 @@ func TestFilterGroupNestedOr(t *testing.T) {
 	want := "$filter=(a eq 1 or (b eq 2 and c eq 3))"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestParam(t *testing.T) {
+	got := New().Param("Resolution", "5000").Build()
+	want := "Resolution=5000"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestParamMultiple(t *testing.T) {
+	got := New().Param("a", "1").Param("b", "2").Build()
+	want := "a=1&b=2"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestParamWithOData(t *testing.T) {
+	got := New().Select("name").Param("custom", "x").Build()
+	want := "$select=name&custom=x"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestParamEmptyValues(t *testing.T) {
+	got := New().Param("", "").Build()
+	want := "="
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestParamString(t *testing.T) {
+	got := New().Param("str", "'IsAString'").Build()
+	want := "str='IsAString'"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }

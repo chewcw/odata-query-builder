@@ -34,7 +34,7 @@ func main() {
 
 - **Zero dependencies** — stdlib only
 - **Fluent API** — chainable builder methods
-- **Full OData v4 support** — `$select`, `$filter`, `$expand`, `$orderby`, `$top`, `$skip`, `$count`, `$search`
+- **Full OData v4 + custom params** — `$select`, `$filter`, `$expand`, `$orderby`, `$top`, `$skip`, `$count`, `$search`, plus arbitrary key=value parameters
 - **Nested `$expand`** — with sub-query callbacks
 - **Type-safe values** — strings auto-quoted/escaped, numbers/booleans unquoted
 - **Nil-safe** — nil pointers for `$top`, `$skip`, `$count` are omitted (no `$top=0` noise)
@@ -226,6 +226,27 @@ odataqb.New().Search("john").Build()
 // $search=john
 ```
 
+#### Custom Parameters
+
+```go
+func (qb *QueryBuilder) Param(key, value string) *QueryBuilder
+```
+
+Add arbitrary query parameters beyond the standard OData ones.
+
+```go
+odataqb.New().Param("Resolution", "5000").Build()
+// Resolution=5000
+
+odataqb.New().
+    Select("name").
+    Param("version", "2").
+    Build()
+// $select=name&version=2
+```
+
+Parameters are not URL-encoded — the caller handles encoding. Multiple calls with the same key produce multiple `&key=value` pairs.
+
 #### Build
 
 ```go
@@ -257,9 +278,10 @@ query := odataqb.New().
     Skip(50).
     Count().
     Search("john").
+    Param("version", "2").
     Build()
 
-// $select=name,email,age&$filter=status eq 'active' and age gt 18 or role eq 'admin'&$search=john&$orderby=name,age desc&$top=25&$skip=50&$count=true
+// $select=name,email,age&$filter=status eq 'active' and age gt 18 or role eq 'admin'&$search=john&$orderby=name,age desc&$top=25&$skip=50&$count=true&version=2
 ```
 
 ## Testing
