@@ -581,7 +581,7 @@ func TestFilterGroupNot(t *testing.T) {
 			})
 		}).
 		Build()
-	want := "$filter=(not (status eq 'deleted' or status eq 'archived'))"
+	want := "$filter=not (status eq 'deleted' or status eq 'archived')"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
@@ -593,7 +593,7 @@ func TestFilterGroupSingleCond(t *testing.T) {
 			g.Filter("x").Eq(1)
 		}).
 		Build()
-	want := "$filter=(x eq 1)"
+	want := "$filter=x eq 1"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
@@ -618,7 +618,7 @@ func TestFilterGroupInOp(t *testing.T) {
 			g.Filter("id").In(1, 2, 3)
 		}).
 		Build()
-	want := "$filter=(id in (1, 2, 3))"
+	want := "$filter=id in (1, 2, 3)"
 	if got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
@@ -635,6 +635,45 @@ func TestFilterGroupNestedOr(t *testing.T) {
 		}).
 		Build()
 	want := "$filter=(a eq 1 or (b eq 2 and c eq 3))"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupSingleCondNegated(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Not().Filter("status").Eq("deleted")
+		}).
+		Build()
+	want := "$filter=not (status eq 'deleted')"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupOneNegatedInMultiCond(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Not().Filter("a").Eq(1)
+			g.Filter("b").Eq(2)
+		}).
+		Build()
+	want := "$filter=(not (a eq 1) and b eq 2)"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestFilterGroupNegatedSubgroupSingleCond(t *testing.T) {
+	got := New().
+		FilterGroup(func(g *FilterGroup) {
+			g.Not().FilterGroup(func(g2 *FilterGroup) {
+				g2.Filter("status").Eq("deleted")
+			})
+		}).
+		Build()
+	want := "$filter=not (status eq 'deleted')"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

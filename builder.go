@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-
 type orderByClause struct {
 	field string
 	desc  bool
@@ -32,6 +31,7 @@ type QueryBuilder struct {
 	count    *bool
 	params   []paramClause
 }
+
 func New() *QueryBuilder {
 	return &QueryBuilder{}
 }

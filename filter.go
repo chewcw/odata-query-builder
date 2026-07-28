@@ -106,6 +106,9 @@ func serializeNode(n filterNode) string {
 		exprs = append(exprs, expr)
 	}
 	s := "(" + strings.Join(exprs, " ") + ")"
+	if len(n.children) <= 1 && !n.negated {
+		s = strings.Join(exprs, " ")
+	}
 	if n.negated {
 		s = "not " + s
 	}
@@ -281,7 +284,7 @@ func (gfb *GroupFilterBuilder) addCond(operator string, value any) *FilterGroup 
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -304,7 +307,7 @@ func (gfb *GroupFilterBuilder) Contains(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -320,7 +323,7 @@ func (gfb *GroupFilterBuilder) StartsWith(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -336,7 +339,7 @@ func (gfb *GroupFilterBuilder) EndsWith(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -362,7 +365,7 @@ func (gfb *GroupFilterBuilder) In(values ...any) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
@@ -380,7 +383,7 @@ func (gfb *GroupFilterBuilder) Has(value string) *FilterGroup {
 			logic:    gfb.logic,
 			negated:  gfb.negated,
 		},
-		logic:   gfb.logic,
+		logic: gfb.logic,
 	})
 	gfb.group.negated = false
 	return gfb.group
